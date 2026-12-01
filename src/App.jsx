@@ -1,10 +1,16 @@
-import HealthStatus from "./components/HealthStatus"
 
+import HealthStatus from "./components/HealthStatus"
 import CategoryForm from './components/CategoryForm'
+import { submitReport } from './api/reports'
 
 function App() {
-  function handleCategorySubmit(category) {
-    console.log('Ausgewählte Kategorie:', category)
+  async function handleCategorySubmit(category) {
+    try {
+      await submitReport(category)
+      console.log('Meldung erfolgreich gesendet')
+    } catch (error) {
+      console.error('Fehler beim Senden:', error)
+    }
   }
 
   return (
