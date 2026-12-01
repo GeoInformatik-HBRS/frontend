@@ -1,5 +1,5 @@
-
 import { useState } from 'react'
+import { categories } from '../data/categories'
 
 function CategoryForm({ onSubmit }) {
   const [category, setCategory] = useState('')
@@ -28,16 +28,12 @@ function CategoryForm({ onSubmit }) {
         onChange={(event) => setCategory(event.target.value)}
       >
         <option value="">Bitte auswählen</option>
-        <option value="street_damage">Straßenschaden</option>
-        <option value="broken_streetlight">
-          Defekte Straßenbeleuchtung
-        </option>
-        <option value="illegal_waste">
-          Illegal entsorgter Müll
-        </option>
-        <option value="unknown_problem">
-          Test: Unbekanntes Problem
-        </option>
+
+        {categories.map((category) => (
+          <option key={category.id} value={category.id}>
+            {category.label}
+          </option>
+        ))}
       </select>
 
       <button type="submit">
