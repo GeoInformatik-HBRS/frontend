@@ -1,14 +1,23 @@
 
+import HealthStatus from "./components/HealthStatus"
 import CategoryForm from './components/CategoryForm'
+import { submitReport } from './api/reports'
 
 function App() {
-  function handleCategorySubmit(category) {
-    console.log('Ausgewählte Kategorie:', category)
+  async function handleCategorySubmit(report) {
+    try {
+      await submitReport(report)
+      console.log('Meldung erfolgreich gesendet')
+    } catch (error) {
+      console.error('Fehler beim Senden:', error)
+    }
   }
 
   return (
-    <main>
-      <h1>GeoInformatik – Meldeplattform</h1>
+    <main className="app">
+      <h1>GeoInformatik - Meldeplattform</h1>
+      <HealthStatus />
+      <p>Das Frontend läuft. Hier entsteht die Anwendung.</p>
 
       <CategoryForm onSubmit={handleCategorySubmit} />
     </main>
