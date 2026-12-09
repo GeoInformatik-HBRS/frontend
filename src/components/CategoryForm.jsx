@@ -7,6 +7,7 @@ function CategoryForm({ onSubmit }) {
   const [description, setDescription] = useState('')
   const [error, setError] = useState('')
 
+
   function handleSubmit(event) {
     event.preventDefault()
 
@@ -20,7 +21,9 @@ function CategoryForm({ onSubmit }) {
     }
 
     setError('')
-    onSubmit(category, description.trim())
+    onSubmit({
+      category: category, 
+      description: description.trim()})
   }
 
   return (

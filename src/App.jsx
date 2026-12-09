@@ -4,9 +4,9 @@ import CategoryForm from './components/CategoryForm'
 import { submitReport } from './api/reports'
 
 function App() {
-  async function handleCategorySubmit(category) {
+  async function handleCategorySubmit(report) {
     try {
-      await submitReport(category)
+      await submitReport(report)
       console.log('Meldung erfolgreich gesendet')
     } catch (error) {
       console.error('Fehler beim Senden:', error)
