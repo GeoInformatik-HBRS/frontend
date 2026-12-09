@@ -8,8 +8,8 @@ export async function submitReport(report) {
     },
     body: JSON.stringify({
       category: report.category,
-      description: report.description ?? 'Testmeldung',
-      location: report.report
+      description: report.description,
+      location: report.location
     })
   })
 

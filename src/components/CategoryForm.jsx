@@ -21,7 +21,9 @@ function CategoryForm({ onSubmit }) {
     }
 
     setError('')
-    onSubmit(category, description.trim())
+    onSubmit({
+      category: category, 
+      description: description.trim()})
   }
 
   return (
