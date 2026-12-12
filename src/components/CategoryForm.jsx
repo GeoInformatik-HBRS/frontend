@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import MapPicker from './MapPicker'
 import { categories } from '../data/categories'
@@ -9,6 +8,37 @@ function CategoryForm({ onSubmit }) {
   const [location, setLocation] = useState(null)
   const [error, setError] = useState('')
   const [locationError, setLocationError] = useState('')
+  const [isLocating, setIsLocating] = useState(false)
+
+  function handleUseCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationError(
+        'Standortermittlung wird von diesem Browser nicht unterstützt.'
+      )
+      return
+    }
+
+    setIsLocating(true)
+    setLocationError('')
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({
+          lat: position.coords.latitude,
+          lon: position.coords.longitude,
+        })
+
+        setIsLocating(false)
+      },
+      () => {
+        setLocationError(
+          'Standort konnte nicht ermittelt werden. Bitte wähle den Standort manuell auf der Karte.'
+        )
+
+        setIsLocating(false)
+      }
+    )
+  }
 
   function handleSubmit(event) {
     event.preventDefault()
@@ -33,7 +63,7 @@ function CategoryForm({ onSubmit }) {
     onSubmit({
       category: category,
       description: description.trim(),
-      location: location
+      location: location,
     })
   }
 
@@ -78,6 +108,16 @@ function CategoryForm({ onSubmit }) {
       />
 
       {error && <p role="alert">{error}</p>}
+
+      <button
+        type="button"
+        onClick={handleUseCurrentLocation}
+        disabled={isLocating}
+      >
+        {isLocating ? 'Standort wird ermittelt...' : 'Meinen Standort verwenden'}
+      </button>
+
+      {isLocating && <p>Standort wird ermittelt...</p>}
 
       <MapPicker
         value={location}

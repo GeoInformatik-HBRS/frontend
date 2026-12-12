@@ -1,4 +1,11 @@
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import { useEffect } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 
 function LocationMarker({ value, onChange }) {
@@ -7,7 +14,7 @@ function LocationMarker({ value, onChange }) {
       const { lat, lng } = event.latlng;
 
       onChange({
-        lat: lat,
+        lat,
         lon: lng,
       });
     },
@@ -18,6 +25,18 @@ function LocationMarker({ value, onChange }) {
   }
 
   return <Marker position={[value.lat, value.lon]} />;
+}
+
+function MapCenter({ value }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (value) {
+      map.setView([value.lat, value.lon], 15);
+    }
+  }, [value, map]);
+
+  return null;
 }
 
 export default function MapPicker({ value, onChange }) {
@@ -32,6 +51,7 @@ export default function MapPicker({ value, onChange }) {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
+      <MapCenter value={value} />
       <LocationMarker value={value} onChange={onChange} />
     </MapContainer>
   );
