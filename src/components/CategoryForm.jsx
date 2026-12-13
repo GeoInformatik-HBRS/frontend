@@ -1,14 +1,32 @@
 import { useState } from 'react'
 import MapPicker from './MapPicker'
+import PhotoPicker from './PhotoPicker'
 import { categories } from '../data/categories'
 
 function CategoryForm({ onSubmit }) {
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
   const [location, setLocation] = useState(null)
+  const [photos, setPhotos] = useState([])
+
   const [error, setError] = useState('')
   const [locationError, setLocationError] = useState('')
   const [isLocating, setIsLocating] = useState(false)
+
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitMessage, setSubmitMessage] = useState('')
+  const [resetKey, setResetKey] = useState(0)
+
+  function resetForm() {
+    setCategory('')
+    setDescription('')
+    setLocation(null)
+    setPhotos([])
+    setError('')
+    setLocationError('')
+    setSubmitMessage('')
+    setResetKey((previous) => previous + 1)
+  }
 
   function handleUseCurrentLocation() {
     if (!navigator.geolocation) {
@@ -40,8 +58,14 @@ function CategoryForm({ onSubmit }) {
     )
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+
+    if (isSubmitting || isLocating) {
+      return
+    }
+
+    setSubmitMessage('')
 
     if (description.trim() === '') {
       setError('Bitte gib eine Problembeschreibung ein.')
@@ -53,85 +77,174 @@ function CategoryForm({ onSubmit }) {
     }
 
     if (location === null) {
-      setLocationError('Bitte wähle einen Standort auf der Karte aus.')
+      setLocationError(
+        'Bitte wähle einen Standort auf der Karte aus.'
+      )
       return
     }
 
     setError('')
     setLocationError('')
+    setIsSubmitting(true)
 
-    onSubmit({
-      category: category,
-      description: description.trim(),
-      location: location,
-    })
+    const hasPhotos = photos.length > 0
+
+    try {
+      const success = await onSubmit({
+        category: category,
+        description: description.trim(),
+        location: location,
+      })
+
+      if (success) {
+        resetForm()
+
+        if (hasPhotos) {
+          setSubmitMessage(
+            'Meldung erfolgreich gesendet. Die ausgewählten Fotos wurden nicht übertragen.'
+          )
+        } else {
+          setSubmitMessage(
+            'Meldung erfolgreich gesendet.'
+          )
+        }
+      } else {
+        setSubmitMessage(
+          'Die Meldung konnte nicht gesendet werden. Bitte versuche es erneut.'
+        )
+      }
+    } catch {
+      setSubmitMessage(
+        'Die Meldung konnte nicht gesendet werden. Bitte versuche es erneut.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <form onSubmit={handleSubmit}>
       <h2>Problem melden</h2>
 
-      <label htmlFor="category">
-        Problemkategorie:
-      </label>
-
-      <select
-        id="category"
-        value={category}
-        onChange={(event) => setCategory(event.target.value)}
-      >
-        <option value="">Bitte auswählen</option>
-
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.label}
-          </option>
-        ))}
-      </select>
-
-      <label htmlFor="description">
-        Problembeschreibung:
-      </label>
-
-      <textarea
-        id="description"
-        value={description}
-        maxLength={1000}
-        aria-required="true"
-        aria-invalid={Boolean(error)}
-        onChange={(event) => {
-          setDescription(event.target.value)
-          setError('')
+      <fieldset
+        disabled={isSubmitting}
+        style={{
+          border: 'none',
+          padding: 0,
+          margin: 0,
+          minWidth: 0
         }}
-        placeholder="Bitte beschreibe das Problem."
-        rows={5}
-      />
-
-      {error && <p role="alert">{error}</p>}
-
-      <button
-        type="button"
-        onClick={handleUseCurrentLocation}
-        disabled={isLocating}
       >
-        {isLocating ? 'Standort wird ermittelt...' : 'Meinen Standort verwenden'}
-      </button>
 
-      {isLocating && <p>Standort wird ermittelt...</p>}
+        <label htmlFor="category">
+          Problemkategorie:
+        </label>
 
-      <MapPicker
-        value={location}
-        onChange={(newLocation) => {
-          setLocation(newLocation)
-          setLocationError('')
-        }}
-      />
+        <select
+          id="category"
+          value={category}
+          onChange={(event) =>
+            setCategory(event.target.value)
+          }
+        >
+          <option value="">Bitte auswählen</option>
 
-      {locationError && <p role="alert">{locationError}</p>}
+          {categories.map((category) => (
+            <option
+              key={category.id}
+              value={category.id}
+            >
+              {category.label}
+            </option>
+          ))}
+        </select>
 
-      <button type="submit">
-        Meldung senden
-      </button>
+        <label htmlFor="description">
+          Problembeschreibung:
+        </label>
+
+        <textarea
+          id="description"
+          value={description}
+          maxLength={1000}
+          aria-required="true"
+          aria-invalid={Boolean(error)}
+          onChange={(event) => {
+            setDescription(event.target.value)
+            setError('')
+          }}
+          placeholder="Bitte beschreibe das Problem."
+          rows={5}
+        />
+
+        {error && <p role="alert">{error}</p>}
+
+        <button
+          type="button"
+          onClick={handleUseCurrentLocation}
+          disabled={isLocating}
+        >
+          {isLocating
+            ? 'Standort wird ermittelt...'
+            : 'Meinen Standort verwenden'}
+        </button>
+
+        {isLocating && (
+          <p>Standort wird ermittelt...</p>
+        )}
+
+        <MapPicker
+          key={resetKey}
+          value={location}
+          onChange={(newLocation) => {
+            if (!isSubmitting) {
+              setLocation(newLocation)
+              setLocationError('')
+            }
+          }}
+        />
+
+        {locationError && (
+          <p role="alert">{locationError}</p>
+        )}
+
+        <PhotoPicker
+          key={resetKey}
+          photos={photos}
+          onChange={setPhotos}
+        />
+
+        <div
+          style={{
+            display: 'flex',
+            gap: '10px',
+            marginTop: '15px',
+            flexWrap: 'wrap'
+          }}
+        >
+          <button
+            type="submit"
+            disabled={isLocating || isSubmitting}
+          >
+            {isSubmitting
+              ? 'Meldung wird gesendet...'
+              : 'Meldung senden'}
+          </button>
+
+          <button
+            type="button"
+            onClick={resetForm}
+            disabled={isLocating || isSubmitting}
+          >
+            Formular zurücksetzen
+          </button>
+        </div>
+
+      </fieldset>
+
+      {submitMessage && (
+        <p role="status">{submitMessage}</p>
+      )}
     </form>
   )
 }
