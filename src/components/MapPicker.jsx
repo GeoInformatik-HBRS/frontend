@@ -33,6 +33,8 @@ function MapCenter({ value }) {
   useEffect(() => {
     if (value) {
       map.setView([value.lat, value.lon], 15);
+    } else {
+      map.setView([50.77, 7.19],13);
     }
   }, [value, map]);
 

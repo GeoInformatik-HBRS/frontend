@@ -2,7 +2,7 @@ import { useState } from 'react'
 import MapPicker from './MapPicker'
 import { categories } from '../data/categories'
 
-function CategoryForm({ onSubmit }) {
+function CategoryForm({ onSubmit, status, errorMessage, onNewReport }) {
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
   const [location, setLocation] = useState(null)
@@ -43,6 +43,10 @@ function CategoryForm({ onSubmit }) {
   function handleSubmit(event) {
     event.preventDefault()
 
+    if(status === 'submitting' || status === "success"){
+      return
+    }
+
     if (description.trim() === '') {
       setError('Bitte gib eine Problembeschreibung ein.')
       return
@@ -65,6 +69,16 @@ function CategoryForm({ onSubmit }) {
       description: description.trim(),
       location: location,
     })
+  }
+
+  function handleNewReport(){
+    setCategory('')
+    setDescription('')
+    setError('')
+    setLocation(null)
+    setIsLocating(false)
+    setLocationError('')
+    onNewReport()
   }
 
   return (
@@ -109,6 +123,7 @@ function CategoryForm({ onSubmit }) {
 
       {error && <p role="alert">{error}</p>}
 
+
       <button
         type="button"
         onClick={handleUseCurrentLocation}
@@ -128,10 +143,24 @@ function CategoryForm({ onSubmit }) {
       />
 
       {locationError && <p role="alert">{locationError}</p>}
+      {errorMessage && <p role='alert'>{errorMessage}</p>}
+      {status ==='success' && <p role='status'> Ihre Meldung wurde erfolgreich übermittelt.</p>}
 
-      <button type="submit">
+      {status === 'success'?
+      <button
+        type= "button"
+        onClick={handleNewReport}
+      >
+        Neue Meldung erstellen
+      </button>
+      :
+      <button
+        type="submit"
+        disabled={status === 'submitting'}
+      >
         Meldung senden
       </button>
+      }
     </form>
   )
 }
