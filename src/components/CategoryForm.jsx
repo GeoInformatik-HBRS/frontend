@@ -194,7 +194,7 @@ function CategoryForm({ onSubmit }) {
         )}
 
         <MapPicker
-          key={resetKey}
+          key={`map-${resetKey}`}
           value={location}
           onChange={(newLocation) => {
             if (!isSubmitting) {
@@ -209,7 +209,7 @@ function CategoryForm({ onSubmit }) {
         )}
 
         <PhotoPicker
-          key={resetKey}
+          key={`photos-${resetKey}`}
           photos={photos}
           onChange={setPhotos}
         />
