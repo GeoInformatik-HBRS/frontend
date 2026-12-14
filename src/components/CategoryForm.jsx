@@ -9,6 +9,7 @@ function CategoryForm({ onSubmit }) {
   const [location, setLocation] = useState(null)
   const [photos, setPhotos] = useState([])
 
+  const [categoryError, setCategoryError] = useState('')
   const [error, setError] = useState('')
   const [locationError, setLocationError] = useState('')
   const [isLocating, setIsLocating] = useState(false)
@@ -22,6 +23,7 @@ function CategoryForm({ onSubmit }) {
     setDescription('')
     setLocation(null)
     setPhotos([])
+    setCategoryError('')
     setError('')
     setLocationError('')
     setSubmitMessage('')
@@ -67,33 +69,44 @@ function CategoryForm({ onSubmit }) {
 
     setSubmitMessage('')
 
-    if (description.trim() === '') {
-      setError('Bitte gib eine Problembeschreibung ein.')
-      return
-    }
+    let hasError = false
 
     if (category === '') {
-      return
+      setCategoryError('Bitte wähle eine Kategorie aus.')
+      hasError = true
+    } else {
+      setCategoryError('')
+    }
+
+    if (description.trim() === '') {
+      setError('Bitte gib eine Problembeschreibung ein.')
+      hasError = true
+    } else {
+      setError('')
     }
 
     if (location === null) {
       setLocationError(
         'Bitte wähle einen Standort auf der Karte aus.'
       )
+      hasError = true
+    } else {
+      setLocationError('')
+    }
+
+    if (hasError) {
       return
     }
 
-    setError('')
-    setLocationError('')
     setIsSubmitting(true)
 
     const hasPhotos = photos.length > 0
 
     try {
       const success = await onSubmit({
-        category: category,
+        category,
         description: description.trim(),
-        location: location,
+        location,
       })
 
       if (success) {
@@ -123,105 +136,111 @@ function CategoryForm({ onSubmit }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Problem melden</h2>
-
+    <form className="report-form" onSubmit={handleSubmit}>
       <fieldset
+        className="report-form__fieldset"
         disabled={isSubmitting}
-        style={{
-          border: 'none',
-          padding: 0,
-          margin: 0,
-          minWidth: 0
-        }}
       >
+        <div className="form-group">
+          <label htmlFor="category">
+            Kategorie (Pflicht)
+          </label>
 
-        <label htmlFor="category">
-          Problemkategorie:
-        </label>
+          <select
+            id="category"
+            value={category}
+            aria-required="true"
+            aria-invalid={Boolean(categoryError)}
+            onChange={(event) => {
+              setCategory(event.target.value)
+              setCategoryError('')
+            }}
+          >
+            <option value="">Kategorie auswählen</option>
 
-        <select
-          id="category"
-          value={category}
-          onChange={(event) =>
-            setCategory(event.target.value)
-          }
-        >
-          <option value="">Bitte auswählen</option>
+            {categories.map((category) => (
+              <option
+                key={category.id}
+                value={category.id}
+              >
+                {category.label}
+              </option>
+            ))}
+          </select>
 
-          {categories.map((category) => (
-            <option
-              key={category.id}
-              value={category.id}
-            >
-              {category.label}
-            </option>
-          ))}
-        </select>
+          {categoryError && (
+            <p role="alert">
+              {categoryError}
+            </p>
+          )}
+        </div>
 
-        <label htmlFor="description">
-          Problembeschreibung:
-        </label>
+        <div className="form-group">
+          <label htmlFor="description">
+            Beschreibung
+          </label>
 
-        <textarea
-          id="description"
-          value={description}
-          maxLength={1000}
-          aria-required="true"
-          aria-invalid={Boolean(error)}
-          onChange={(event) => {
-            setDescription(event.target.value)
-            setError('')
-          }}
-          placeholder="Bitte beschreibe das Problem."
-          rows={5}
-        />
+          <textarea
+            id="description"
+            value={description}
+            maxLength={1000}
+            aria-required="true"
+            aria-invalid={Boolean(error)}
+            onChange={(event) => {
+              setDescription(event.target.value)
+              setError('')
+            }}
+            placeholder="Was ist passiert?"
+            rows={5}
+          />
 
-        {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{error}</p>}
+        </div>
 
-        <button
-          type="button"
-          onClick={handleUseCurrentLocation}
-          disabled={isLocating}
-        >
-          {isLocating
-            ? 'Standort wird ermittelt...'
-            : 'Meinen Standort verwenden'}
-        </button>
+        <div className="form-group">
+          <p className="form-label">Ort (Pflicht)</p>
 
-        {isLocating && (
-          <p>Standort wird ermittelt...</p>
-        )}
+          <MapPicker
+            key={`map-${resetKey}`}
+            value={location}
+            onChange={(newLocation) => {
+              if (!isSubmitting) {
+                setLocation(newLocation)
+                setLocationError('')
+              }
+            }}
+          />
 
-        <MapPicker
-          key={`map-${resetKey}`}
-          value={location}
-          onChange={(newLocation) => {
-            if (!isSubmitting) {
-              setLocation(newLocation)
-              setLocationError('')
-            }
-          }}
-        />
+          <button
+            type="button"
+            onClick={handleUseCurrentLocation}
+            disabled={isLocating}
+          >
+            {isLocating
+              ? 'Standort wird ermittelt...'
+              : 'Meinen Standort verwenden'}
+          </button>
 
-        {locationError && (
-          <p role="alert">{locationError}</p>
-        )}
+          {isLocating && (
+            <p className="form-hint">
+              Standort wird ermittelt...
+            </p>
+          )}
 
-        <PhotoPicker
-          key={`photos-${resetKey}`}
-          photos={photos}
-          onChange={setPhotos}
-        />
+          {locationError && (
+            <p role="alert">{locationError}</p>
+          )}
+        </div>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: '10px',
-            marginTop: '15px',
-            flexWrap: 'wrap'
-          }}
-        >
+        <div className="form-group">
+          <PhotoPicker
+            key={`photos-${resetKey}`}
+            photos={photos}
+            onChange={setPhotos}
+          />
+        </div>
+
+        <div className="form-actions">
           <button
             type="submit"
             disabled={isLocating || isSubmitting}
@@ -239,11 +258,12 @@ function CategoryForm({ onSubmit }) {
             Formular zurücksetzen
           </button>
         </div>
-
       </fieldset>
 
       {submitMessage && (
-        <p role="status">{submitMessage}</p>
+        <p role="status" className="submit-message">
+          {submitMessage}
+        </p>
       )}
     </form>
   )

@@ -45,12 +45,7 @@ function PhotoPreview({ photo }) {
     <img
       src={preview || undefined}
       alt={photo.name}
-      style={{
-        width: '100%',
-        height: '120px',
-        objectFit: 'cover',
-        borderRadius: '8px'
-      }}
+      className="photo-preview"
     />
   )
 }
@@ -131,112 +126,88 @@ function PhotoPicker({ photos, onChange }) {
   }
 
   return (
-    <div>
-      <h3>Fotos hinzufügen (optional)</h3>
+    <div className="photo-picker">
+      <div className="photo-picker__header">
+        <p className="form-label">Foto (optional)</p>
 
-      <input
-        type="file"
-        accept="image/jpeg,image/png"
-        multiple
-        aria-label="Fotos hinzufügen"
-        onChange={handleAddPhotos}
-        disabled={photos.length >= MAX_PHOTOS}
-      />
+        <p className="photo-picker__count">
+          {photos.length} / {MAX_PHOTOS}
+        </p>
+      </div>
 
-      <p>
-        {photos.length} / {MAX_PHOTOS} Fotos ausgewählt
+      <label className="photo-upload">
+        <span>+ Foto hinzufügen</span>
+
+        <input
+          type="file"
+          accept="image/jpeg,image/png"
+          multiple
+          aria-label="Fotos hinzufügen"
+          onChange={handleAddPhotos}
+          disabled={photos.length >= MAX_PHOTOS}
+        />
+      </label>
+
+      <p className="photo-picker__hint">
+        JPEG oder PNG, maximal 5 MiB pro Foto und 15 MiB insgesamt.
       </p>
 
-      <small>
-        JPEG oder PNG, maximal 5 MiB pro Foto
-        und 15 MiB insgesamt.
-      </small>
-
       {errors.length > 0 && (
-        <div role="alert" style={{ color: 'red' }}>
+        <div role="alert">
           {errors.map((error, index) => (
             <p key={index}>{error}</p>
           ))}
         </div>
       )}
 
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '15px',
-          marginTop: '15px'
-        }}
-      >
-        {photos.map((photo, index) => (
-          <div
-            key={index}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              width: '150px',
-              maxWidth: '100%',
-              padding: '10px',
-              boxSizing: 'border-box',
-              border: '1px solid #ccc',
-              borderRadius: '8px'
-            }}
-          >
-            <PhotoPreview photo={photo} />
-
-            <small
-              title={photo.name}
-              style={{
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}
+      {photos.length > 0 && (
+        <div className="photo-list">
+          {photos.map((photo, index) => (
+            <article
+              key={index}
+              className="photo-card"
             >
-              {photo.name}
-            </small>
+              <PhotoPreview photo={photo} />
 
-            <small>
-              {(photo.size / 1024 / 1024).toFixed(2)} MiB
-            </small>
+              <div className="photo-card__info">
+                <p
+                  className="photo-card__name"
+                  title={photo.name}
+                >
+                  {photo.name}
+                </p>
 
-            <button
-              type="button"
-              onClick={() => handleRemovePhoto(index)}
-            >
-              Entfernen
-            </button>
+                <p className="photo-card__size">
+                  {(photo.size / 1024 / 1024).toFixed(2)} MiB
+                </p>
+              </div>
 
-            <label
-              style={{
-                cursor: 'pointer',
-                textAlign: 'center',
-                padding: '5px',
-                border: '1px solid #aaa',
-                borderRadius: '4px'
-              }}
-            >
-              Foto ersetzen
+              <button
+                type="button"
+                onClick={() => handleRemovePhoto(index)}
+              >
+                Entfernen
+              </button>
 
-              <input
-                type="file"
-                accept="image/jpeg,image/png"
-                aria-label={`Foto ${index + 1} ersetzen`}
-                onChange={(event) =>
-                  handleReplacePhoto(event, index)
-                }
-                style={{
-                  width: '100%'
-                }}
-              />
-            </label>
-          </div>
-        ))}
-      </div>
+              <label className="photo-replace">
+                Foto ersetzen
 
-      <p>
-        Hinweis: Fotos werden momentan nur lokal gehalten
-        und noch nicht an das Backend übertragen.
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  aria-label={`Foto ${index + 1} ersetzen`}
+                  onChange={(event) =>
+                    handleReplacePhoto(event, index)
+                  }
+                />
+              </label>
+            </article>
+          ))}
+        </div>
+      )}
+
+      <p className="photo-picker__note">
+        Fotos werden momentan nur lokal gehalten und noch nicht an das Backend übertragen.
       </p>
     </div>
   )
