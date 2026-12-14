@@ -57,7 +57,7 @@ input {
   margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.5;
-  color: #5f6f69;
+  color: #4a5a54;
 }
 
 /* Backend status */
@@ -65,22 +65,22 @@ input {
 .health-status {
   margin-bottom: 16px;
   padding: 10px 12px;
-  border: 1px solid #d5e0dc;
+  border: 1px solid #687c74;
   border-radius: 10px;
   background: #ffffff;
 }
 
 .health-status__button {
   width: auto;
-  min-height: 36px;
-  padding: 7px 12px;
+  min-height: 44px;
+  padding: 10px 14px;
   font-size: 13px;
 }
 
 .health-status__text {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #52635d;
+  color: #44544e;
 }
 
 /* Form */
@@ -103,7 +103,7 @@ input {
 
 .form-group {
   background: #ffffff;
-  border: 1px solid #d5e0dc;
+  border: 1px solid #687c74;
   border-radius: 12px;
   padding: 14px;
 }
@@ -121,7 +121,7 @@ select,
 textarea,
 input {
   width: 100%;
-  border: 1px solid #9aaca5;
+  border: 1px solid #687c74;
   border-radius: 8px;
   background: #ffffff;
   color: #17352b;
@@ -131,8 +131,13 @@ input {
 select:focus,
 textarea:focus,
 input:focus {
-  outline: 3px solid rgba(24, 105, 79, 0.18);
-  border-color: #18694f;
+  outline: 3px solid rgba(24, 105, 79, 0.22);
+  border-color: #17684f;
+}
+
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: #b42318;
 }
 
 textarea {
@@ -143,10 +148,10 @@ textarea {
 button {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #18694f;
+  border: 1px solid #17684f;
   border-radius: 8px;
   background: #ffffff;
-  color: #18694f;
+  color: #17684f;
   padding: 10px 14px;
   font-weight: 700;
   cursor: pointer;
@@ -184,7 +189,7 @@ button:disabled {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.4;
-  color: #52635d;
+  color: #44544e;
 }
 
 /* Messages */
@@ -192,10 +197,10 @@ button:disabled {
 [role="alert"] {
   margin: 8px 0 0;
   padding: 10px 12px;
-  border: 1px solid #c84b4b;
+  border: 1px solid #b42318;
   border-radius: 8px;
-  background: #fff3f3;
-  color: #922f2f;
+  background: #fff3f2;
+  color: #8a1c13;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -203,10 +208,10 @@ button:disabled {
 .submit-message {
   margin: 14px 0 0;
   padding: 12px 14px;
-  border: 1px solid #b9d8ca;
+  border: 1px solid #17684f;
   border-radius: 10px;
   background: #e8f3ee;
-  color: #17684f;
+  color: #12543f;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
@@ -219,7 +224,7 @@ button:disabled {
   height: 240px !important;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #b7c5c0;
+  border: 1px solid #687c74;
 }
 
 /* Photos */
@@ -242,7 +247,7 @@ button:disabled {
 .photo-picker__count {
   margin: 0;
   font-size: 13px;
-  color: #5f6f69;
+  color: #44544e;
 }
 
 .photo-upload,
@@ -251,10 +256,10 @@ button:disabled {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border: 1px solid #18694f;
+  border: 1px solid #17684f;
   border-radius: 8px;
   background: #ffffff;
-  color: #18694f;
+  color: #17684f;
   font-weight: 700;
   cursor: pointer;
 }
@@ -273,6 +278,7 @@ button:disabled {
   position: absolute;
   width: 1px;
   height: 1px;
+  min-height: 1px;
   opacity: 0;
   pointer-events: none;
 }
@@ -282,7 +288,7 @@ button:disabled {
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.4;
-  color: #6a7974;
+  color: #44544e;
 }
 
 .photo-list {
@@ -297,7 +303,7 @@ button:disabled {
   flex-direction: column;
   gap: 10px;
   padding: 10px;
-  border: 1px solid #d5e0dc;
+  border: 1px solid #687c74;
   border-radius: 10px;
   background: #f8fbf9;
 }
@@ -330,7 +336,7 @@ button:disabled {
 .photo-card__size {
   margin-top: 3px;
   font-size: 12px;
-  color: #6a7974;
+  color: #44544e;
 }
 
 .photo-replace {
