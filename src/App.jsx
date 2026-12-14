@@ -19,11 +19,15 @@ function App() {
 
   return (
     <main className="app">
-      <h1>GeoInformatik - Meldeplattform</h1>
+      <header className="app-header">
+        <p className="brand">GeoInformatik</p>
+        <h1>Problem melden</h1>
+        <p className="intro">
+          Bitte fülle das Formular in einem Schritt aus.
+        </p>
+      </header>
 
       <HealthStatus />
-
-      <p>Das Frontend läuft. Hier entsteht die Anwendung.</p>
 
       <CategoryForm onSubmit={handleCategorySubmit} />
     </main>
