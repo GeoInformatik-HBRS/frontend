@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { API_BASE_URL } from '../api/reports'
+import { API_BASE_URL } from '../config/settings'
 
 function HealthStatus() {
   const [status, setStatus] = useState('Noch nicht geprüft')

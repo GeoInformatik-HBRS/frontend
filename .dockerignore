@@ -1,0 +1,12 @@
+# Only the files the image build needs.
+*
+!index.html
+!package.json
+!package-lock.json
+!vite.config.js
+!src/
+!nginx/
+
+# never send local environment files (BACKEND_URL, registry credentials)
+**/.env
+**/.env.*

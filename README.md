@@ -40,20 +40,27 @@ process, or start on another allowed port (5170–5180), for example
 
 ## Backend connection
 
-The form sends reports to the backend (`GeoInformatik-HBRS/backend`) with
-`POST /reports`; the "Backend prüfen" button calls `GET /health`. Both use
-`http://127.0.0.1:8000` by default. To use another backend address, set
-`VITE_API_BASE_URL` when starting or building, for example:
+The browser always calls the backend on its own origin under `/api`
+(`src/config/settings.js`): the form sends `POST /api/reports`, the "Backend
+prüfen" button calls `GET /api/health`. A proxy forwards them to the backend
+(`GeoInformatik-HBRS/backend`) as `POST /reports` and `GET /health`:
 
-```bash
-VITE_API_BASE_URL=http://127.0.0.1:8001 npm run dev
-```
+- **Development** (`npm run dev`, `npm run preview`): the Vite server proxies to
+  `BACKEND_URL`, default `http://127.0.0.1:8000`. Set it in `.env` (copy
+  `.env.example`) or in the environment; the environment wins:
 
-The backend accepts browser requests only from the origins in its
-`CORS_ORIGINS` setting (default `http://localhost:5173` and
-`http://127.0.0.1:5173`). If you start the frontend on another port, add that
-origin there, for example `CORS_ORIGINS=http://localhost:5174 make local-run`
-in the backend repository.
+  ```bash
+  BACKEND_URL=http://127.0.0.1:8001 npm run dev
+  ```
+
+- **Container**: Nginx proxies to the `BACKEND_URL` given when the container
+  starts (see below). The address is not built into the JavaScript, so the
+  same image works with any backend.
+
+`BACKEND_URL` must have the form `http(s)://host[:port]`, without path or
+trailing slash; otherwise Vite and the container stop with an error. Because
+the browser only talks to the frontend origin, the backend needs no CORS entry
+for it. The former build-time variable `VITE_API_BASE_URL` is no longer used.
 
 ## Submitting a report
 
@@ -73,6 +80,60 @@ in the backend repository.
 - The browser console logs only HTTP status and network errors, never report
   content or coordinates.
 
+## Container image and deployment
+
+The backend has its own image, Makefile and manifests in
+`GeoInformatik-HBRS/backend`; each service is built and deployed from its own
+repository.
+
+| | |
+|---|---|
+| Image | `registry.monstrino.com/geoinformatik/frontend:<tag>` |
+| Tag | first 10 characters of this repository's commit (`git rev-parse --short=10 HEAD`) |
+| Platform | `linux/amd64` |
+| Test namespace | `h-brs-geoinf-test` (`k8s/test/frontend/`) |
+| Production namespace | `h-brs-geoinf-prod` (`k8s/prod/frontend/`) |
+
+The image builds the app with Node (`npm ci`, `npm run build`) and serves it
+with Nginx on port 80 (`nginx/default.conf.template`): `/api/reports` and
+`/api/health` go to `BACKEND_URL`, every other path is the app (unknown paths
+fall back to `index.html`). `BACKEND_URL` is required at container start and
+its host must resolve then, for example:
+
+```bash
+docker run --rm -p 127.0.0.1:8080:80 -e BACKEND_URL=http://backend:8000 registry.monstrino.com/geoinformatik/frontend:<tag>
+```
+
+Commit first: the tag names the commit, not uncommitted changes.
+
+```bash
+make build                 # docker build . -> image:<tag>
+make push-service          # build, log in (see below), docker push image:<tag>
+make deploy-frontend-test  # push, then apply Deployment and Service in h-brs-geoinf-test
+make deploy-frontend-prod  # the same for h-brs-geoinf-prod
+```
+
+The deploy targets use your **current kubectl context**; they never switch
+context. Check it first with `kubectl config current-context`. The namespaces,
+the backend and Mailpit are deployed from the backend repository first. The
+targets replace the `GIT_SHA1` placeholder in `02-deployment.yaml` with the
+current tag before `kubectl apply`, then wait for the rollout. In both
+namespaces the frontend uses `BACKEND_URL=http://backend:8000`, the backend
+Service of the same namespace.
+
+**Registry credentials** (`REG_USER`, `REG_PASS`) come from the environment
+or from the ignored `.env` (see `.env.example`); exported variables win. The
+password is passed with `docker login --password-stdin` and never printed.
+Without them, `push-service` uses an existing `docker login` for
+`registry.monstrino.com`.
+
+The frontend Service is ClusterIP only. Browsers reach it through a separately
+managed tunnel, which is not part of this repository. To try it without one:
+
+```bash
+kubectl port-forward -n h-brs-geoinf-test svc/frontend 8080:80   # then http://127.0.0.1:8080
+```
+
 ## Repository structure
 
 ```text
@@ -81,11 +142,16 @@ in the backend repository.
 ├── src/
 │   ├── main.jsx        # Mounts the React app into #root
 │   ├── App.jsx         # Starter page component
+│   ├── config/settings.js # API base path (/api)
 │   └── index.css       # Minimal global styles
-├── vite.config.js      # Vite config (React plugin, port 5173)
+├── nginx/              # Nginx site template and BACKEND_URL check (image)
+├── k8s/                # test and prod Deployment and Service
+├── vite.config.js      # Vite config (React plugin, port 5173, /api proxy)
+├── Dockerfile          # Node build stage + Nginx runtime
+├── .env.example        # BACKEND_URL and registry credentials; copy to .env
 ├── package.json        # Scripts and dependencies
 ├── package-lock.json   # Exact dependency versions (commit it)
-└── Makefile            # local-setup and local-run shortcuts
+└── Makefile            # local, build, push and deploy targets
 ```
 
 `node_modules/` and `dist/` are generated locally and are not committed.
