@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import MapPicker from './MapPicker'
 import PhotoPicker from './PhotoPicker'
 import { categories } from '../data/categories'
+import { SubmitReportError } from '../api/reports'
 
 function CategoryForm({ onSubmit }) {
   const [category, setCategory] = useState('')
@@ -15,10 +16,24 @@ function CategoryForm({ onSubmit }) {
   const [isLocating, setIsLocating] = useState(false)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitMessage, setSubmitMessage] = useState('')
+  const [submitError, setSubmitError] = useState('')
+  const [hasFailedBefore, setHasFailedBefore] = useState(false)
+  const [sentReport, setSentReport] = useState(null)
   const [resetKey, setResetKey] = useState(0)
 
+  // Refs update synchronously, so fast double clicks and stale
+  // geolocation callbacks are caught before React re-renders.
+  const submittingRef = useRef(false)
+  const locateRequestRef = useRef(0)
+
   function resetForm() {
+    if (submittingRef.current) {
+      return
+    }
+
+    locateRequestRef.current += 1
+    setIsLocating(false)
+
     setCategory('')
     setDescription('')
     setLocation(null)
@@ -26,7 +41,9 @@ function CategoryForm({ onSubmit }) {
     setCategoryError('')
     setError('')
     setLocationError('')
-    setSubmitMessage('')
+    setSubmitError('')
+    setHasFailedBefore(false)
+    setSentReport(null)
     setResetKey((previous) => previous + 1)
   }
 
@@ -38,11 +55,18 @@ function CategoryForm({ onSubmit }) {
       return
     }
 
+    const requestId = locateRequestRef.current + 1
+    locateRequestRef.current = requestId
+
     setIsLocating(true)
     setLocationError('')
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (requestId !== locateRequestRef.current) {
+          return
+        }
+
         setLocation({
           lat: position.coords.latitude,
           lon: position.coords.longitude,
@@ -51,6 +75,10 @@ function CategoryForm({ onSubmit }) {
         setIsLocating(false)
       },
       () => {
+        if (requestId !== locateRequestRef.current) {
+          return
+        }
+
         setLocationError(
           'Standort konnte nicht ermittelt werden. Bitte wähle den Standort manuell auf der Karte.'
         )
@@ -63,11 +91,9 @@ function CategoryForm({ onSubmit }) {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (isSubmitting || isLocating) {
+    if (submittingRef.current || isLocating || sentReport) {
       return
     }
-
-    setSubmitMessage('')
 
     let hasError = false
 
@@ -98,41 +124,51 @@ function CategoryForm({ onSubmit }) {
       return
     }
 
+    submittingRef.current = true
     setIsSubmitting(true)
-
-    const hasPhotos = photos.length > 0
+    setSubmitError('')
 
     try {
-      const success = await onSubmit({
+      await onSubmit({
         category,
         description: description.trim(),
         location,
       })
 
-      if (success) {
-        resetForm()
-
-        if (hasPhotos) {
-          setSubmitMessage(
-            'Meldung erfolgreich gesendet. Die ausgewählten Fotos wurden nicht übertragen.'
-          )
-        } else {
-          setSubmitMessage(
-            'Meldung erfolgreich gesendet.'
-          )
-        }
-      } else {
-        setSubmitMessage(
-          'Die Meldung konnte nicht gesendet werden. Bitte versuche es erneut.'
-        )
-      }
-    } catch {
-      setSubmitMessage(
-        'Die Meldung konnte nicht gesendet werden. Bitte versuche es erneut.'
+      setSentReport({ hasPhotos: photos.length > 0 })
+    } catch (submitFailure) {
+      // entered data, location and photos stay for a manual retry
+      // only our own German messages are shown, never raw error details
+      setSubmitError(
+        submitFailure instanceof SubmitReportError
+          ? submitFailure.message
+          : 'Die Meldung konnte nicht gesendet werden. Bitte versuche es erneut.'
       )
+      setHasFailedBefore(true)
     } finally {
+      submittingRef.current = false
       setIsSubmitting(false)
     }
+  }
+
+  if (sentReport) {
+    return (
+      <section className="report-form">
+        <div role="status" className="submit-message">
+          <p>Vielen Dank! Deine Meldung wurde erfolgreich gesendet.</p>
+
+          {sentReport.hasPhotos && (
+            <p>Die ausgewählten Fotos wurden nicht übertragen.</p>
+          )}
+        </div>
+
+        <div className="form-actions">
+          <button type="button" onClick={resetForm}>
+            Neue Meldung erstellen
+          </button>
+        </div>
+      </section>
+    )
   }
 
   return (
@@ -204,7 +240,7 @@ function CategoryForm({ onSubmit }) {
             key={`map-${resetKey}`}
             value={location}
             onChange={(newLocation) => {
-              if (!isSubmitting) {
+              if (!submittingRef.current) {
                 setLocation(newLocation)
                 setLocationError('')
               }
@@ -247,7 +283,9 @@ function CategoryForm({ onSubmit }) {
           >
             {isSubmitting
               ? 'Meldung wird gesendet...'
-              : 'Meldung senden'}
+              : hasFailedBefore
+                ? 'Erneut senden'
+                : 'Meldung senden'}
           </button>
 
           <button
@@ -260,10 +298,14 @@ function CategoryForm({ onSubmit }) {
         </div>
       </fieldset>
 
-      {submitMessage && (
-        <p role="status" className="submit-message">
-          {submitMessage}
+      {isSubmitting && (
+        <p role="status" className="form-hint">
+          Meldung wird gesendet, bitte warten...
         </p>
+      )}
+
+      {submitError && !isSubmitting && (
+        <p role="alert">{submitError}</p>
       )}
     </form>
   )

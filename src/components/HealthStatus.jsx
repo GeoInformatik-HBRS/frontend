@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API_BASE_URL } from '../api/reports'
 
 function HealthStatus() {
   const [status, setStatus] = useState('Noch nicht geprüft')
@@ -7,7 +8,7 @@ function HealthStatus() {
     setStatus('Verbindung wird geprüft ...')
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/health')
+      const response = await fetch(API_BASE_URL + '/health')
 
       if (!response.ok) {
         throw new Error('HTTP-Anfrage fehlgeschlagen')

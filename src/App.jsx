@@ -4,17 +4,10 @@ import { submitReport } from './api/reports'
 
 function App() {
   async function handleCategorySubmit(report) {
-    try {
-      await submitReport(report)
+    // errors are SubmitReportError with a German message for the form
+    await submitReport(report)
 
-      console.log('Meldung erfolgreich gesendet')
-
-      return true
-    } catch (error) {
-      console.error('Fehler beim Senden:', error)
-
-      return false
-    }
+    console.info('Meldung gesendet (HTTP 204)')
   }
 
   return (
