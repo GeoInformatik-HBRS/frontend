@@ -1,10 +1,15 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import MapPicker from './MapPicker'
 import PhotoPicker from './PhotoPicker'
-import { categories } from '../data/categories'
 import { SubmitReportError } from '../api/reports'
 
-function CategoryForm({ onSubmit }) {
+function CategoryForm({
+  onSubmit,
+  categories,
+  isLoadingCategories,
+  categoriesError,
+  isBackendAvailable,
+}) {
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
   const [location, setLocation] = useState(null)
@@ -21,10 +26,35 @@ function CategoryForm({ onSubmit }) {
   const [sentReport, setSentReport] = useState(null)
   const [resetKey, setResetKey] = useState(0)
 
-  // Refs update synchronously, so fast double clicks and stale
-  // geolocation callbacks are caught before React re-renders.
   const submittingRef = useRef(false)
   const locateRequestRef = useRef(0)
+
+  const isSelectedCategoryValid =
+    category === '' ||
+    categories.some((item) => item.id === category)
+
+  const isFormValid =
+    category !== '' &&
+    isSelectedCategoryValid &&
+    description.trim() !== '' &&
+    location !== null
+
+  const canSubmit =
+    isBackendAvailable === true &&
+    !isLoadingCategories &&
+    !categoriesError &&
+    categories.length > 0 &&
+    isFormValid &&
+    !isLocating &&
+    !isSubmitting
+
+  useEffect(() => {
+    if (category !== '' && !isSelectedCategoryValid) {
+      setCategoryError(
+        'Die ausgewählte Kategorie ist nicht mehr verfügbar. Bitte wähle eine andere Kategorie.'
+      )
+    }
+  }, [category, isSelectedCategoryValid])
 
   function resetForm() {
     if (submittingRef.current) {
@@ -91,7 +121,12 @@ function CategoryForm({ onSubmit }) {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (submittingRef.current || isLocating || sentReport) {
+    if (
+      submittingRef.current ||
+      isLocating ||
+      sentReport ||
+      isBackendAvailable !== true
+    ) {
       return
     }
 
@@ -99,6 +134,11 @@ function CategoryForm({ onSubmit }) {
 
     if (category === '') {
       setCategoryError('Bitte wähle eine Kategorie aus.')
+      hasError = true
+    } else if (!isSelectedCategoryValid) {
+      setCategoryError(
+        'Die ausgewählte Kategorie ist nicht mehr verfügbar. Bitte wähle eine andere Kategorie.'
+      )
       hasError = true
     } else {
       setCategoryError('')
@@ -137,8 +177,6 @@ function CategoryForm({ onSubmit }) {
 
       setSentReport({ hasPhotos: photos.length > 0 })
     } catch (submitFailure) {
-      // entered data, location and photos stay for a manual retry
-      // only our own German messages are shown, never raw error details
       setSubmitError(
         submitFailure instanceof SubmitReportError
           ? submitFailure.message
@@ -187,22 +225,37 @@ function CategoryForm({ onSubmit }) {
             value={category}
             aria-required="true"
             aria-invalid={Boolean(categoryError)}
+            disabled={
+              isLoadingCategories ||
+              Boolean(categoriesError) ||
+              categories.length === 0
+            }
             onChange={(event) => {
               setCategory(event.target.value)
               setCategoryError('')
             }}
           >
-            <option value="">Kategorie auswählen</option>
+            <option value="">
+              {isLoadingCategories
+                ? 'Kategorien werden geladen...'
+                : 'Kategorie auswählen'}
+            </option>
 
-            {categories.map((category) => (
+            {categories.map((item) => (
               <option
-                key={category.id}
-                value={category.id}
+                key={item.id}
+                value={item.id}
               >
-                {category.label}
+                {item.label}
               </option>
             ))}
           </select>
+
+          {categoriesError && (
+            <p role="alert">
+              {categoriesError}
+            </p>
+          )}
 
           {categoryError && (
             <p role="alert">
@@ -279,7 +332,7 @@ function CategoryForm({ onSubmit }) {
         <div className="form-actions">
           <button
             type="submit"
-            disabled={isLocating || isSubmitting}
+            disabled={!canSubmit}
           >
             {isSubmitting
               ? 'Meldung wird gesendet...'
@@ -297,6 +350,12 @@ function CategoryForm({ onSubmit }) {
           </button>
         </div>
       </fieldset>
+
+      {isBackendAvailable !== true && (
+        <p className="form-hint">
+          Senden ist erst möglich, wenn das Backend erreichbar ist.
+        </p>
+      )}
 
       {isSubmitting && (
         <p role="status" className="form-hint">
