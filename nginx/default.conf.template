@@ -30,6 +30,10 @@ server {
         proxy_pass ${BACKEND_URL}/categories;
     }
 
+    location = /api/territory {
+        proxy_pass ${BACKEND_URL}/territory;
+    }
+
     location /api/ {
         return 404;
     }

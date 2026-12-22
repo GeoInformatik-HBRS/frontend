@@ -29,8 +29,9 @@ export default defineConfig(({ mode }) => {
   // /api/reports -> /reports
   // /api/health -> /health
   // /api/categories -> /categories
+  // /api/territory -> /territory
   const proxy = {
-    '^/api/(reports|health|categories)$': {
+    '^/api/(reports|health|categories|territory)$': {
       target,
       changeOrigin: true,
       rewrite: (path) => path.replace(/^\/api/, ''),
