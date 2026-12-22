@@ -26,6 +26,10 @@ server {
         proxy_pass ${BACKEND_URL}/health;
     }
 
+    location = /api/categories {
+        proxy_pass ${BACKEND_URL}/categories;
+    }
+
     location = /api/territory {
         proxy_pass ${BACKEND_URL}/territory;
     }

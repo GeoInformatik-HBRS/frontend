@@ -7,11 +7,13 @@ const DEFAULT_BACKEND_URL = 'http://127.0.0.1:8000'
 // BACKEND_URL must be http(s)://host[:port], without path, query or trailing slash
 function backendUrl(value) {
   const url = value || DEFAULT_BACKEND_URL
+
   if (!/^https?:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?$/.test(url)) {
     throw new Error(
       `BACKEND_URL must look like http://host:port (no path or trailing slash), got "${url}"`,
     )
   }
+
   return url
 }
 
@@ -24,11 +26,12 @@ export default defineConfig(({ mode }) => {
   const target = backendUrl(env.BACKEND_URL)
 
   // Same paths as nginx/default.conf.template:
-  // /api/reports -> /reports,
-  // /api/health -> /health,
+  // /api/reports -> /reports
+  // /api/health -> /health
+  // /api/categories -> /categories
   // /api/territory -> /territory
   const proxy = {
-    '^/api/(reports|health|territory)$': {
+    '^/api/(reports|health|categories|territory)$': {
       target,
       changeOrigin: true,
       rewrite: (path) => path.replace(/^\/api/, ''),
