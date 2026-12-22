@@ -23,10 +23,12 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const target = backendUrl(env.BACKEND_URL)
 
-  // Same paths as nginx/default.conf.template: /api/reports -> /reports,
-  // /api/health -> /health
+  // Same paths as nginx/default.conf.template:
+  // /api/reports -> /reports,
+  // /api/health -> /health,
+  // /api/territory -> /territory
   const proxy = {
-    '^/api/(reports|health)$': {
+    '^/api/(reports|health|territory)$': {
       target,
       changeOrigin: true,
       rewrite: (path) => path.replace(/^\/api/, ''),
